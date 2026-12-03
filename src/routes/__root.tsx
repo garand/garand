@@ -39,10 +39,9 @@ function Document({ children }: Readonly<{ children: ReactNode }>) {
         <script src="/vite-preload-recovery.js" />
         <HeadContent />
         <script
-          async
           defer
-          src="https://cdn.visitors.now/v.js"
-          data-token="78bd4808-5b31-4d23-9a5d-36d769dc5dfe"
+          src="https://tallystats.com/t.js"
+          data-site="v5rpfmdn3lsi"
         />
       </head>
       <body className="h-full text-graphite-900 antialiased dark:bg-graphite-950 dark:text-graphite-50">
