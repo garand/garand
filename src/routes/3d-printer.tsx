@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
+import { FaGithub } from "react-icons/fa6";
 import { LuArrowLeft } from "react-icons/lu";
+import { FilamentUnits } from "../printer/filament-units";
 import { formatMinutes } from "../printer/format";
 import { LiveVideo } from "../printer/live-video";
 import { ModelViewer } from "../printer/model-viewer";
-import type { Camera, Filament, PrinterState, PrinterStatus } from "../printer/types";
+import type { Camera, PrinterState, PrinterStatus } from "../printer/types";
 import { ProgressBar } from "../printer/progress-bar";
 import { useSnapshot } from "../printer/use-snapshot";
 import { ViewerCount } from "../printer/viewer-count";
@@ -64,6 +66,8 @@ function PrinterPage() {
         ) : (
           <Print status={status} online={online} />
         )}
+
+        <MakeYourOwn />
       </div>
     </div>
   );
@@ -210,74 +214,34 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
         </div>
       </div>
 
-      {online && status.filaments.length > 0 ? <Filaments status={status} /> : null}
+      {online && status.filaments.length > 0 ? <FilamentUnits status={status} /> : null}
     </>
   );
 }
 
-function Filaments({ status }: { status: PrinterStatus }) {
+function MakeYourOwn() {
   return (
-    <section aria-labelledby="filament" className="mt-10">
-      <h2 id="filament" className="text-lg leading-tight font-medium">
-        Filament
-      </h2>
-      <div className="mt-4 flex flex-wrap gap-x-12 gap-y-8">
-        {status.units.map((unit) => {
-          const spools = status.filaments.filter((spool) => spool.unit === unit.name);
-          if (spools.length === 0) return null;
-          return (
-            <div key={unit.name}>
-              <h3 className="text-sm text-graphite-500 dark:text-graphite-400">
-                {unit.name}
-                {unit.dryingMinutesLeft !== null
-                  ? ` · Drying, ${formatMinutes(unit.dryingMinutesLeft)} left`
-                  : unit.humidity !== null
-                    ? ` · ${unit.humidity}% humidity`
-                    : null}
-              </h3>
-              <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
-                {spools.map((spool, index) => (
-                  <Spool key={index} spool={spool} />
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/** A spool seen from the side: the ring of filament gets thinner as it runs out. */
-function Spool({ spool }: { spool: Filament }) {
-  const hub = 7;
-  const width = 2 + 9 * ((spool.remaining ?? 100) / 100);
-  return (
-    <li className="flex items-center gap-3 text-sm">
-      <svg viewBox="0 0 40 40" aria-hidden className="size-10 flex-none">
-        <circle cx="20" cy="20" r="19.5" className="fill-graphite-500/10 stroke-graphite-500/30" />
-        <circle
-          cx="20"
-          cy="20"
-          r={hub + width / 2}
-          fill="none"
-          stroke={spool.color}
-          strokeWidth={width}
-        />
-        <circle cx="20" cy="20" r={hub} className="fill-white dark:fill-graphite-900" />
-      </svg>
-      <div>
-        <p className={spool.active ? "font-medium" : undefined}>{spool.material}</p>
-        <p className="text-graphite-500 tabular-nums dark:text-graphite-400">
-          {[
-            spool.active ? "In use" : null,
-            spool.remaining === null ? null : `${spool.remaining}% left`,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Loaded"}
+    <section
+      aria-labelledby="make-your-own"
+      className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-graphite-200 pt-8 dark:border-graphite-800"
+    >
+      <div className="max-w-xl">
+        <h2 id="make-your-own" className="text-lg leading-tight font-medium">
+          Make your own
+        </h2>
+        <p className="mt-2 text-graphite-600 dark:text-graphite-300">
+          This page runs on Shifu, a little Mac app I built. It’s free and open source, with a guide
+          to setting it up for your own Bambu Lab printer.
         </p>
       </div>
-    </li>
+      <a
+        href="https://github.com/garand/shifu"
+        className="inline-flex flex-none items-center gap-2 rounded-full bg-graphite-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-graphite-700 dark:bg-graphite-50 dark:text-graphite-900 dark:hover:bg-graphite-200"
+      >
+        <FaGithub aria-hidden className="size-4" />
+        Shifu on GitHub
+      </a>
+    </section>
   );
 }
 
