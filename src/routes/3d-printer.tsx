@@ -152,10 +152,11 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
           ) : null}
         </section>
 
-        <div className="flex flex-col gap-5">
+        {/* Side by side on wide screens. Stacked, the camera goes above the model. */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
           <section
             aria-label="Camera"
-            className="aspect-video overflow-hidden rounded-2xl bg-graphite-950"
+            className="aspect-video max-lg:-order-1 overflow-hidden rounded-2xl bg-graphite-950"
           >
             {camera?.service === "hls" ? (
               <LiveVideo source={camera.url} />
