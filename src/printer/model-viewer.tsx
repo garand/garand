@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { createToolpathScene } from "./toolpath-scene";
 
-/** Shown when nothing is printing. Sliced from the public domain 3DBenchy. */
-export const BENCHY = "benchy";
-
 type Scene = ReturnType<typeof createToolpathScene>;
 
 export function ModelViewer({
@@ -34,18 +31,12 @@ export function ModelViewer({
       try {
         // Loaded on demand so three.js stays out of every other page.
         const { createToolpathScene, loadToolpaths } = await import("./toolpath-scene");
-        const toolpaths = await loadToolpaths(
-          modelId === BENCHY
-            ? "/benchy.toolpaths"
-            : `/api/printer/model?id=${encodeURIComponent(modelId)}`,
-          abort.signal,
-        );
+        const toolpaths = await loadToolpaths(modelId, abort.signal);
         if (abort.signal.aborted || !container.current) return;
         created = createToolpathScene(container.current, toolpaths, {
           dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
           still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           preview,
-          blueprint: modelId === BENCHY,
         });
         setScene(created);
       } catch (error) {
@@ -74,11 +65,9 @@ export function ModelViewer({
       ref={container}
       role="img"
       aria-label={
-        modelId === BENCHY
-          ? "3D view of a Benchy, the boat everyone prints first"
-          : preview
-            ? "3D view of the finished print"
-            : `3D view of the print up to layer ${layer}. Drag to turn it.`
+        preview
+          ? "3D view of the finished print"
+          : `3D view of the print up to layer ${layer}. Drag to turn it.`
       }
       className="absolute inset-0"
     >

@@ -14,8 +14,8 @@ export type Toolpaths = {
   colors: Uint8Array<ArrayBuffer>;
 };
 
-export async function loadToolpaths(url: string, signal: AbortSignal): Promise<Toolpaths> {
-  const response = await fetch(url, { signal });
+export async function loadToolpaths(id: string, signal: AbortSignal): Promise<Toolpaths> {
+  const response = await fetch(`/api/printer/model?id=${encodeURIComponent(id)}`, { signal });
   if (!response.ok || !response.body) throw new Error(`Model answered ${response.status}`);
   const buffer = await new Response(
     response.body.pipeThrough(new DecompressionStream("gzip")),
@@ -39,7 +39,6 @@ const vertexShader = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vColor;
   varying float vActive;
-  varying float vIndex;
 
   void main() {
     vec2 a = aSegment.xy * 0.01;
@@ -54,7 +53,6 @@ const vertexShader = /* glsl */ `
     float z = aLayer.x + (position.z - 0.5) * aLayer.y;
     vNormal = vec3(across * normal.y, normal.z);
     vColor = aColor;
-    vIndex = aLayer.z;
     vActive = 1.0 - step(0.5, abs(aLayer.z - uLayer));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, z, 1.0);
   }
@@ -62,11 +60,9 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform float uGlow;
-  uniform float uBlueprint;
   varying vec3 vNormal;
   varying vec3 vColor;
   varying float vActive;
-  varying float vIndex;
 
   void main() {
     vec3 n = normalize(vNormal);
@@ -75,9 +71,6 @@ const fragmentShader = /* glsl */ `
     // Lifted slightly so black filament still shows its shape.
     vec3 color = (vColor * 0.94 + 0.05) * (0.46 + key * 0.6 + fill * 0.16);
     color = mix(color, vec3(1.0, 0.65, 0.19), vActive * uGlow);
-    // Pale lines around the sides, like contours on a drawing.
-    float line = step(mod(floor(vIndex + 0.5), 14.0), 2.5) * (1.0 - step(0.5, n.z));
-    color = mix(color, vec3(0.88, 0.94, 1.0), line * uBlueprint);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -115,8 +108,6 @@ export function createToolpathScene(
     still: boolean;
     /** Just the print, slowly turning: no plate, and it ignores the pointer. */
     preview?: boolean;
-    /** Drawn with contour lines on a small grid. */
-    blueprint?: boolean;
   },
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -162,11 +153,7 @@ export function createToolpathScene(
   const printMaterial = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: {
-      uLayer: { value: 0 },
-      uGlow: { value: 0.8 },
-      uBlueprint: { value: options.blueprint ? 1 : 0 },
-    },
+    uniforms: { uLayer: { value: 0 }, uGlow: { value: 0.8 } },
     side: THREE.DoubleSide,
   });
   const print = new THREE.Mesh(printGeometry, printMaterial);
@@ -185,22 +172,15 @@ export function createToolpathScene(
   ghostLines.frustumCulled = false;
   scene.add(ghostLines);
 
-  const gridColors = options.blueprint
-    ? options.dark
-      ? [0x2c4f8f, 0x24395f]
-      : [0x9dc0fa, 0xc7dcfc]
-    : options.dark
-      ? [0x3a3d47, 0x2b2e37]
-      : [0xd5d7dd, 0xe4e5ea];
   const grid = new THREE.GridHelper(
-    options.blueprint ? 70 : PLATE,
-    options.blueprint ? 10 : 8,
-    gridColors[0],
-    gridColors[1],
+    PLATE,
+    8,
+    options.dark ? 0x3a3d47 : 0xd5d7dd,
+    options.dark ? 0x2b2e37 : 0xe4e5ea,
   );
   grid.rotation.x = Math.PI / 2;
   grid.position.set(PLATE / 2, PLATE / 2, -0.05);
-  grid.visible = !options.preview || Boolean(options.blueprint);
+  grid.visible = !options.preview;
   scene.add(grid);
 
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 4000);

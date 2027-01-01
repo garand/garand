@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { Benchy } from "./benchy";
 import { formatMinutes } from "./format";
-import { BENCHY, ModelViewer } from "./model-viewer";
+import { ModelViewer } from "./model-viewer";
 import { ProgressBar } from "./progress-bar";
 import { useSnapshot } from "./use-snapshot";
 
@@ -24,12 +25,9 @@ export function PrinterCallout() {
       className="group flex h-40 items-center gap-5 rounded-2xl bg-graphite-500/5 pr-8 pl-5 transition-[scale,background-color] duration-700 ease-out hover:bg-graphite-500/10 motion-safe:sm:hover:scale-[1.015] sm:pr-10 sm:pl-7 lg:pr-6 lg:pl-4"
     >
       <div className="relative h-32 w-28 flex-none sm:w-36">
-        {snapshot && (!current || current.modelId) ? (
-          <ModelViewer
-            modelId={current?.modelId ?? BENCHY}
-            layer={Number.MAX_SAFE_INTEGER}
-            preview
-          />
+        {snapshot && !current ? <Benchy /> : null}
+        {current?.modelId ? (
+          <ModelViewer modelId={current.modelId} layer={Number.MAX_SAFE_INTEGER} preview />
         ) : null}
       </div>
 
