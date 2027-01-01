@@ -48,3 +48,8 @@ This is a personal portfolio website built with:
 - `public/archive-sites/<slug>/` holds the generated static copies and `src/archive/pages.gen.json` lists their pages. Both are generated, so don't edit them by hand
 - `npm run archive` (or `npm run archive -- <slug>`) regenerates them with `scripts/archive/build.ts`. It needs network access and Node 23+ (it runs TypeScript directly)
 - `npm run archive:thumbs -- <running site URL>` re-screenshots the grid images into `public/archive-sites/_thumbs/` (needs Chromium and macOS `sips`)
+
+### 3D Printer (`/3d-printer`)
+
+- `src/routes/3d-printer.tsx` shows the current print. Its data is pushed to `src/routes/api/printer.*` by `scripts/printer/bridge.ts`, which runs at home next to the printer, and is kept in memory (`src/printer/store.server.ts`), so the site must run as a single instance
+- Writes need the `PRINTER_TOKEN` environment variable. See `scripts/printer/README.md` for setup and for running the page with demo data
