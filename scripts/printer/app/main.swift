@@ -16,7 +16,7 @@ struct Report: Decodable {
 final class Bridge: ObservableObject {
   static let shared = Bridge()
   static let log = FileManager.default.homeDirectoryForCurrentUser
-    .appending(path: "Library/Logs/Shifu.log")
+    .appending(path: "Library/Logs/Dojo.log")
 
   @Published private(set) var report: Report?
   @Published private(set) var running = false
