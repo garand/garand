@@ -59,7 +59,17 @@ export function openRelay(
   return new Promise((resolve, reject) => {
     const server = createServer((local) => {
       const printer = connect({ host, port, ...pinnedTo(certificate) });
-      local.pipe(printer).pipe(local);
+      // The printer only answers requests that name its own secure address. Just
+      // the first line changes: the login is signed with the address it was made for.
+      local.on("data", (data) => {
+        const text = data.toString("latin1");
+        const fixed = text.replace(
+          /^([A-Z_]+) rtsp:\/\/127\.0\.0\.1:\d+\//,
+          `$1 rtsps://${host}:${port}/`,
+        );
+        printer.write(Buffer.from(fixed, "latin1"));
+      });
+      printer.pipe(local);
       printer.on("error", (error) => {
         onError(error);
         local.destroy();

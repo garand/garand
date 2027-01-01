@@ -221,7 +221,7 @@ function listen({ serial, certificate }: { serial: string; certificate: X509Cert
 const slicerFolder = process.env.SLICER_DIR ?? join(tmpdir(), "bamboo_model");
 const modelFile = join(folder, "model.bin");
 const modelInfoFile = join(folder, "model.json");
-let model: { job: string; id: string; bytes: Uint8Array } | null = null;
+let model: { job: string; id: string; name: string; bytes: Uint8Array } | null = null;
 let lastSearch = { job: "", at: 0 };
 
 try {
@@ -254,8 +254,18 @@ const plain = (name: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 
+/** "03-flick-catapult.3mf" becomes "Flick catapult". */
+function readable(name: string) {
+  const words = name
+    .replace(/(\.gcode)?\.(3mf|stl|step|gcode)$/i, "")
+    .replace(/[-_+\s]+/g, " ")
+    .replace(/^\d+ (?=\p{L})/u, "")
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 async function findGcode(name: string, layers: number) {
-  const matches: { file: string; sameName: boolean; time: number }[] = [];
+  const matches: { file: string; project: string; sameName: boolean; time: number }[] = [];
   const entries = await readdir(slicerFolder, { recursive: true }).catch(() => []);
   for (const entry of entries) {
     if (!entry.endsWith(".gcode")) continue;
@@ -265,9 +275,9 @@ async function findGcode(name: string, layers: number) {
       const source = await readFile(join(dirname(dirname(file)), "origin.txt"), "utf8").catch(
         () => "",
       );
-      const project = plain(basename(source.trim()));
-      const sameName = project !== "" && plain(name).startsWith(project);
-      matches.push({ file, sameName, time: (await stat(file)).mtimeMs });
+      const project = basename(source.trim());
+      const sameName = plain(project) !== "" && plain(name).startsWith(plain(project));
+      matches.push({ file, project, sameName, time: (await stat(file)).mtimeMs });
     } catch {
       // Removed while looking.
     }
@@ -275,7 +285,7 @@ async function findGcode(name: string, layers: number) {
   matches.sort((a, b) => Number(b.sameName) - Number(a.sameName) || b.time - a.time);
   // With different names, only a lone match is safe to trust.
   const best = matches[0];
-  return best && (best.sameName || matches.length === 1) ? best.file : null;
+  return best && (best.sameName || matches.length === 1) ? best : null;
 }
 
 async function updateModel() {
@@ -284,13 +294,14 @@ async function updateModel() {
   if (lastSearch.job === job && Date.now() - lastSearch.at < 60_000) return;
   lastSearch = { job, at: Date.now() };
 
-  const file = await findGcode(report.subtask_name, number(report.total_layer_num)!);
-  if (!file) return log("No sliced file on this computer for", report.subtask_name);
-  const bytes = encodeToolpaths(await readFile(file, "utf8"));
+  const found = await findGcode(report.subtask_name, number(report.total_layer_num)!);
+  if (!found) return log("No sliced file on this computer for", report.subtask_name);
+  const bytes = encodeToolpaths(await readFile(found.file, "utf8"));
   const id = createHash("sha256").update(job).update(bytes).digest("hex").slice(0, 16);
-  model = { job, id, bytes };
+  const name = readable(found.project || report.subtask_name);
+  model = { job, id, name, bytes };
   await writeFile(modelFile, bytes);
-  await writeFile(modelInfoFile, JSON.stringify({ job, id }));
+  await writeFile(modelInfoFile, JSON.stringify({ job, id, name }));
   log("Found the toolpaths for", report.subtask_name);
 }
 
@@ -460,7 +471,7 @@ async function tick() {
   const current = model && model.job === currentJob() ? model : null;
   const status: PrinterStatus = {
     state,
-    name: report.subtask_name || null,
+    name: current?.name ?? (report.subtask_name ? readable(report.subtask_name) : null),
     percent: number(report.mc_percent),
     minutesLeft: number(report.mc_remaining_time),
     layer: number(report.layer_num),
