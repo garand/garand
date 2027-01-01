@@ -30,7 +30,9 @@ The site keeps all of this in memory, so it has to run as a single instance.
    }
    ```
 
-3. Run `pnpm printer`. Without `stream` it runs without the camera.
+3. Run `pnpm printer:app`. It builds Shifu, a menu bar app that keeps the bridge running and opens at login, and puts it in `/Applications`. Then open it and allow it to find devices on the local network. Run the command again after changing the bridge, or after removing the version of Node it was built with.
+
+Shifu reads the config above and writes its log to `~/Library/Logs/Shifu.log`. To run the bridge in a terminal instead, use `pnpm printer`. Without `stream` it runs without the camera.
 
 The bucket needs a public domain, a CORS rule allowing `GET` from `https://garand.me`, and a token that can only read and write that bucket. Add a Cloudflare cache rule for that domain, and one for `/api/printer` on garand.me, that makes them eligible for cache and respects the origin's headers, or every viewer reaches the bucket and the site directly. A lifecycle rule that deletes files after a day clears anything left behind.
 

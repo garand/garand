@@ -1,20 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { formatMinutes } from "./format";
-import { ModelViewer } from "./model-viewer";
+import { BENCHY, ModelViewer } from "./model-viewer";
 import { ProgressBar } from "./progress-bar";
 import { useSnapshot } from "./use-snapshot";
 
 /**
  * Points to the printer page from the home page. Shows how the current print
- * will look when it's done, or the last one when the printer is off.
+ * will look when it's done, or a Benchy when nothing is printing.
  */
 export function PrinterCallout() {
   const snapshot = useSnapshot(10_000);
   const status = snapshot?.status ?? null;
-  const live =
-    snapshot?.online && (status?.state === "printing" || status?.state === "paused")
+  const current =
+    snapshot?.online && status && ["printing", "paused", "preparing"].includes(status.state)
       ? status
       : null;
+  const live = current?.state === "preparing" ? null : current;
   const percent = live ? Math.round(live.percent ?? 0) : null;
 
   return (
@@ -23,10 +24,12 @@ export function PrinterCallout() {
       className="group flex h-40 items-center gap-5 rounded-2xl bg-graphite-500/5 pr-8 pl-5 transition-[scale,background-color] duration-700 ease-out hover:bg-graphite-500/10 motion-safe:sm:hover:scale-[1.015] sm:pr-10 sm:pl-7 lg:pr-6 lg:pl-4"
     >
       <div className="relative h-32 w-28 flex-none sm:w-36">
-        {status?.modelId ? (
-          <ModelViewer modelId={status.modelId} layer={Number.MAX_SAFE_INTEGER} preview />
-        ) : snapshot ? (
-          <Vase />
+        {snapshot && (!current || current.modelId) ? (
+          <ModelViewer
+            modelId={current?.modelId ?? BENCHY}
+            layer={Number.MAX_SAFE_INTEGER}
+            preview
+          />
         ) : null}
       </div>
 
@@ -36,7 +39,7 @@ export function PrinterCallout() {
           {live ? <LiveBadge paused={live.state === "paused"} /> : null}
         </div>
         <p className="mt-2 truncate font-medium text-graphite-900 dark:text-graphite-100">
-          {status?.name ?? (live ? "Untitled print" : "See what I’m making")}
+          {current ? (current.name ?? "Untitled print") : "Nothing printing"}
         </p>
         {live ? (
           <div className="mt-3">
@@ -53,12 +56,10 @@ export function PrinterCallout() {
                 <span>{formatMinutes(live.minutesLeft)} left</span>
               )}
             </>
-          ) : snapshot?.online && status?.state === "preparing" ? (
+          ) : current ? (
             "Warming up"
-          ) : status?.name ? (
-            "The last print"
           ) : (
-            "Live camera and 3D model"
+            "Check back soon"
           )}
         </p>
       </div>
@@ -82,36 +83,5 @@ function LiveBadge({ paused }: { paused: boolean }) {
       </span>
       Live
     </span>
-  );
-}
-
-const LAYERS = 15;
-/** Half the width of each layer, bottom to top. */
-const WIDTHS = Array.from({ length: LAYERS }, (_, index) => {
-  const height = index / (LAYERS - 1);
-  return Math.round((15 + 9 * Math.sin(height * 4.4 + 0.3)) * 10) / 10;
-});
-
-/** Stands in when there's no model to show. */
-function Vase() {
-  return (
-    <svg
-      viewBox="0 0 56 72"
-      aria-hidden
-      className="absolute inset-0 m-auto h-4/5 text-brand-pa-media"
-    >
-      {WIDTHS.map((width, index) => (
-        <ellipse
-          key={index}
-          cx="28"
-          cy={62 - index * 3.7}
-          rx={width}
-          ry={width * 0.3}
-          strokeWidth="2"
-          fill="none"
-          stroke="currentColor"
-        />
-      ))}
-    </svg>
   );
 }

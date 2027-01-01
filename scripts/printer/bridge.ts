@@ -24,7 +24,7 @@ import type {
 } from "../../src/printer/types.ts";
 import { pushModel, pushStatus, pushVideoFile } from "./push.ts";
 import { createR2, type R2Config } from "./r2.ts";
-import { openRelay, pinnedTo, trustedCertificate } from "./secure.ts";
+import { openRelay, type Relay, pinnedTo, trustedCertificate } from "./secure.ts";
 import { encodeToolpaths, readLayerCount } from "./toolpaths.ts";
 
 type Config = {
@@ -51,6 +51,8 @@ type Config = {
 
 const folder = process.env.PRINTER_CONFIG_DIR ?? join(homedir(), ".config/garand-printer");
 const config: Config = JSON.parse(await readFile(join(folder, "config.json"), "utf8"));
+const { protocol, hostname } = new URL(config.site);
+if (protocol !== "https:" && hostname !== "localhost") throw new Error('"site" must use https');
 const mqttPort = config.mqttPort ?? 8883;
 const cameraPort = config.cameraPort ?? 322;
 const log = (...message: unknown[]) => console.log(new Date().toISOString(), ...message);
@@ -59,7 +61,7 @@ const log = (...message: unknown[]) => console.log(new Date().toISOString(), ...
 
 // The printer sends partial updates, so fields are merged into the last state.
 type Report = Record<string, any>;
-let report: Report = {};
+let report: Report = Object.create(null);
 let lastReport = 0;
 
 const STATES: Record<string, PrinterState> = {
@@ -73,6 +75,8 @@ const STATES: Record<string, PrinterState> = {
 
 function merge(target: Report, update: Report) {
   for (const [key, value] of Object.entries(update)) {
+    // Would change every object in this program, not just the report.
+    if (["__proto__", "constructor", "prototype"].includes(key)) continue;
     const current = target[key];
     if (isObject(value) && isObject(current)) merge(current, value);
     else target[key] = value;
@@ -282,10 +286,9 @@ async function findGcode(name: string, layers: number) {
       // Removed while looking.
     }
   }
-  matches.sort((a, b) => Number(b.sameName) - Number(a.sameName) || b.time - a.time);
-  // With different names, only a lone match is safe to trust.
-  const best = matches[0];
-  return best && (best.sameName || matches.length === 1) ? best : null;
+  matches.sort((a, b) => b.time - a.time);
+  // The layer count alone could match an unrelated project, and this gets published.
+  return matches.find((match) => match.sameName) ?? null;
 }
 
 async function updateModel() {
@@ -312,7 +315,7 @@ let cameraStarted = 0;
 let cameraRetryAt = 0;
 let cameraFailures = 0;
 let lastBusy = 0;
-let relayPort: number | null = null;
+let cameraReady = false;
 let sending: Promise<void> = Promise.resolve();
 
 const INGEST = {
@@ -353,15 +356,17 @@ function publicCamera(stream: NonNullable<Config["stream"]>): Camera {
 }
 
 async function startCamera(stream: NonNullable<Config["stream"]>) {
-  if (!config.cameraUrl && relayPort === null) {
-    const certificate = await trustedCertificate(folder, config.printerHost, cameraPort);
-    relayPort = await openRelay(config.printerHost, cameraPort, certificate, (error) =>
+  let relay: Relay | null = null;
+  if (!config.cameraUrl) {
+    // The same certificate as the status connection, so there's only one first look.
+    const certificate = await trustedCertificate(folder, config.printerHost, mqttPort);
+    const login = `bblp:${encodeURIComponent(config.accessCode)}`;
+    relay = await openRelay(config.printerHost, cameraPort, certificate, login, (error) =>
       log("Camera connection:", error.message),
     );
   }
   log("Starting the camera stream");
-  const input =
-    config.cameraUrl ?? `rtsp://bblp:${config.accessCode}@127.0.0.1:${relayPort}/streaming/live/1`;
+  const input = config.cameraUrl ?? relay!.url;
   const videoFolder = "key" in stream ? null : await mkdtemp(join(tmpdir(), "printer-camera-"));
   const child = spawn(
     "ffmpeg",
@@ -377,10 +382,12 @@ async function startCamera(stream: NonNullable<Config["stream"]>) {
   );
   camera = child;
   cameraStarted = Date.now();
+  cameraReady = false;
   if (videoFolder) sending = sendVideo(videoFolder, child);
   child.stderr!.on("data", (data) => log("Camera:", redact(String(data).trim())));
   child.on("error", (error) => log("Couldn’t run ffmpeg:", error.message));
   child.on("close", () => {
+    relay?.close();
     camera = null;
     // Wait longer after each quick failure, up to five minutes.
     cameraFailures = Date.now() - cameraStarted > 60_000 ? 0 : cameraFailures + 1;
@@ -443,6 +450,7 @@ async function sendVideo(videoFolder: string, child: ChildProcess) {
       }
       await put("live.m3u8", Buffer.from(playlist));
       lastPlaylist = playlist;
+      cameraReady = true;
       while (sent.length > keep) {
         const old = sent.shift()!;
         await r2?.remove(old);
@@ -465,7 +473,7 @@ async function tick() {
   const fresh = Date.now() - lastReport < 60_000;
   const state = STATES[report.gcode_state] ?? "idle";
   updateCamera(fresh && ["printing", "paused", "preparing"].includes(state));
-  if (!fresh) return;
+  if (!fresh) return tell({ state: "offline" });
 
   await updateModel().catch((error) => log("Toolpaths:", error.message));
   const current = model && model.job === currentJob() ? model : null;
@@ -479,28 +487,46 @@ async function tick() {
     ...machine(),
     ...filament(),
     modelId: current?.id ?? null,
-    // The player has nothing to show until a few seconds of video have arrived.
+    // The player has nothing to show until the first video has been sent.
     camera:
-      config.stream && camera && Date.now() - cameraStarted > 20_000
+      config.stream &&
+      camera &&
+      ("key" in config.stream ? Date.now() - cameraStarted > 20_000 : cameraReady)
         ? publicCamera(config.stream)
         : null,
   };
   const { needsModel } = await pushStatus(config, status);
+  tell({ ...status, sent: true });
   if (needsModel && current) await pushModel(config, current.id, current.bytes);
 }
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, () => {
-    camera?.kill("SIGINT");
-    // Give the video a moment to be cleared away.
-    setTimeout(() => process.exit(0), 5000).unref();
-    void sending.finally(() => process.exit(0));
-  });
+let stopping = false;
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  camera?.kill("SIGINT");
+  // Give the video a moment to be cleared away.
+  setTimeout(() => process.exit(0), 5000).unref();
+  void sending.finally(() => process.exit(0));
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+// The menu bar app holds this open, so the bridge never outlives it.
+if (process.env.PRINTER_APP) process.stdin.on("end", stop).resume();
+
+/** Tells the menu bar app how it's going. */
+function tell(status: Record<string, unknown>) {
+  if (process.env.PRINTER_APP) console.log(`STATUS ${JSON.stringify(status)}`);
 }
 
 await mkdir(folder, { recursive: true });
+await r2?.clear().catch((error) => log("Clearing old video:", error.message));
 const loop = async () => {
-  await tick().catch((error) => log("Site:", error.message));
+  if (stopping) return;
+  await tick().catch((error) => {
+    log("Site:", error.message);
+    tell({ state: "error" });
+  });
   setTimeout(loop, 5000);
 };
 void loop();

@@ -7,6 +7,7 @@ import { ModelViewer } from "../printer/model-viewer";
 import type { Camera, Filament, PrinterState, PrinterStatus } from "../printer/types";
 import { ProgressBar } from "../printer/progress-bar";
 import { useSnapshot } from "../printer/use-snapshot";
+import { ViewerCount } from "../printer/viewer-count";
 
 export const Route = createFileRoute("/3d-printer")({
   head: () => ({
@@ -38,13 +39,16 @@ function PrinterPage() {
   return (
     <div className="min-h-screen bg-white px-6 py-8 text-graphite-900 sm:px-10 sm:py-10 md:py-12 lg:py-24 dark:bg-graphite-900 dark:text-graphite-50">
       <div className="mx-auto w-full max-w-6xl">
-        <Link
-          to="/"
-          className="group inline-flex items-center gap-2 text-sm text-graphite-500 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
-        >
-          <LuArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-          Anthony Garand
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            to="/"
+            className="group inline-flex items-center gap-2 text-sm text-graphite-500 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
+          >
+            <LuArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
+            Anthony Garand
+          </Link>
+          <ViewerCount />
+        </div>
 
         <header className="mt-10 max-w-xl">
           <h1 className="text-3xl leading-tight font-medium tracking-tight">3D Printer</h1>

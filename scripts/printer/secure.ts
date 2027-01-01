@@ -5,7 +5,7 @@
  * on the first connection is saved and everything after has to match it. That
  * first look happens before the access code is ever sent.
  */
-import { X509Certificate } from "node:crypto";
+import { randomBytes, X509Certificate } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
@@ -46,28 +46,51 @@ export function pinnedTo(certificate: X509Certificate) {
   } satisfies ConnectionOptions;
 }
 
+export type Relay = { url: string; close: () => void };
+
 /**
  * ffmpeg can't check for one exact certificate, so it connects to this local
  * port instead and the connection to the printer is made, and checked, here.
+ * Only requests with the relay's own random path are passed on, so nothing else
+ * on this computer can reach the printer through it.
  */
 export function openRelay(
   host: string,
   port: number,
   certificate: X509Certificate,
+  login: string,
   onError: (error: Error) => void,
-): Promise<number> {
+): Promise<Relay> {
+  const key = randomBytes(16).toString("hex");
   return new Promise((resolve, reject) => {
     const server = createServer((local) => {
       const printer = connect({ host, port, ...pinnedTo(certificate) });
-      // The printer only answers requests that name its own secure address. Just
-      // the first line changes: the login is signed with the address it was made for.
+      let waiting: Buffer = Buffer.alloc(0);
       local.on("data", (data) => {
-        const text = data.toString("latin1");
-        const fixed = text.replace(
-          /^([A-Z_]+) rtsp:\/\/127\.0\.0\.1:\d+\//,
-          `$1 rtsps://${host}:${port}/`,
-        );
-        printer.write(Buffer.from(fixed, "latin1"));
+        waiting = Buffer.concat([waiting, data as Buffer]);
+        while (waiting.length > 0) {
+          const size = messageSize(waiting);
+          if (size === null) {
+            if (waiting.length > 100_000) local.destroy();
+            return;
+          }
+          const message = waiting.subarray(0, size);
+          waiting = waiting.subarray(size);
+          if (message[0] === DOLLAR) {
+            printer.write(message);
+            continue;
+          }
+          // The printer only answers requests that name its own secure address. Just
+          // the first line changes: the login is signed with the address it was made for.
+          const text = message.toString("latin1");
+          const request = /^([A-Z_]+) rtsp:\/\/127\.0\.0\.1:\d+\/(\w+)\//.exec(text);
+          if (request?.[2] !== key) {
+            local.destroy();
+            return;
+          }
+          const fixed = `${request[1]} rtsps://${host}:${port}/${text.slice(request[0].length)}`;
+          printer.write(Buffer.from(fixed, "latin1"));
+        }
       });
       printer.pipe(local);
       printer.on("error", (error) => {
@@ -78,11 +101,31 @@ export function openRelay(
       local.on("error", () => printer.destroy());
       local.on("close", () => printer.destroy());
     });
+    server.maxConnections = 1;
     server.on("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
-      if (address && typeof address === "object") resolve(address.port);
-      else reject(new Error("No local port"));
+      if (!address || typeof address !== "object") return reject(new Error("No local port"));
+      resolve({
+        url: `rtsp://${login}@127.0.0.1:${address.port}/${key}/streaming/live/1`,
+        close: () => server.close(),
+      });
     });
   });
+}
+
+const DOLLAR = 0x24;
+
+/** The length of the first RTSP request or binary packet, or null if it isn't all here yet. */
+function messageSize(data: Buffer) {
+  if (data[0] === DOLLAR) {
+    if (data.length < 4) return null;
+    const size = 4 + data.readUInt16BE(2);
+    return data.length >= size ? size : null;
+  }
+  const end = data.indexOf("\r\n\r\n");
+  if (end === -1) return null;
+  const body = /^content-length: *(\d+)/im.exec(data.toString("latin1", 0, end))?.[1];
+  const size = end + 4 + Number(body ?? 0);
+  return data.length >= size ? size : null;
 }
