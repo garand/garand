@@ -225,14 +225,27 @@ function MakeYourOwn() {
       aria-labelledby="make-your-own"
       className="mt-16 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-graphite-200 pt-8 dark:border-graphite-800"
     >
-      <div className="max-w-xl">
-        <h2 id="make-your-own" className="text-lg leading-tight font-medium">
-          Make your own
-        </h2>
-        <p className="mt-2 text-graphite-600 dark:text-graphite-300">
-          This page runs on Dojo, a little Mac app I built. It’s free and open source, with a guide
-          to setting it up for your own Bambu Lab printer.
-        </p>
+      <div className="flex max-w-2xl items-center gap-5 sm:gap-7">
+        <picture className="flex-none">
+          <source media="(prefers-color-scheme: dark)" srcSet="/dojo-dark.webp" />
+          <img
+            src="/dojo.webp"
+            alt=""
+            width={480}
+            height={342}
+            loading="lazy"
+            className="h-auto w-24 sm:w-36"
+          />
+        </picture>
+        <div>
+          <h2 id="make-your-own" className="text-lg leading-tight font-medium">
+            Make your own
+          </h2>
+          <p className="mt-2 text-graphite-600 dark:text-graphite-300">
+            This page runs on Dojo, a little Mac app I built. It’s free and open source, with a
+            guide to setting it up for your own Bambu Lab printer.
+          </p>
+        </div>
       </div>
       <a
         href="https://github.com/garand/dojo"
