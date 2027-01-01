@@ -51,7 +51,7 @@ export type Relay = { url: string; close: () => void };
 /**
  * ffmpeg can't check for one exact certificate, so it connects to this local
  * port instead and the connection to the printer is made, and checked, here.
- * Only requests with the relay's own random path are passed on, so nothing else
+ * A connection has to start with the relay's own random path, so nothing else
  * on this computer can reach the printer through it.
  */
 export function openRelay(
@@ -66,6 +66,7 @@ export function openRelay(
     const server = createServer((local) => {
       const printer = connect({ host, port, ...pinnedTo(certificate) });
       let waiting: Buffer = Buffer.alloc(0);
+      let trusted = false;
       local.on("data", (data) => {
         waiting = Buffer.concat([waiting, data as Buffer]);
         while (waiting.length > 0) {
@@ -84,11 +85,16 @@ export function openRelay(
           // the first line changes: the login is signed with the address it was made for.
           const text = message.toString("latin1");
           const request = /^([A-Z_]+) rtsp:\/\/127\.0\.0\.1:\d+\/(\w+)\//.exec(text);
-          if (request?.[2] !== key) {
+          // Later requests use the address the printer answers with, without the path.
+          trusted ||= request?.[2] === key;
+          if (!trusted) {
             local.destroy();
             return;
           }
-          const fixed = `${request[1]} rtsps://${host}:${port}/${text.slice(request[0].length)}`;
+          const fixed =
+            request?.[2] === key
+              ? `${request[1]} rtsps://${host}:${port}/${text.slice(request[0].length)}`
+              : text;
           printer.write(Buffer.from(fixed, "latin1"));
         }
       });
