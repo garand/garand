@@ -15,6 +15,7 @@ import { Route as ArchiveIndexRouteImport } from './routes/archive.index'
 import { Route as ArchiveEraRouteImport } from './routes/archive.$era'
 import { Route as ApiPrinterIndexRouteImport } from './routes/api/printer.index'
 import { Route as ApiPrinterModelRouteImport } from './routes/api/printer.model'
+import { Route as ApiPrinterCameraFileRouteImport } from './routes/api/printer.camera.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const ApiPrinterModelRoute = ApiPrinterModelRouteImport.update({
   path: '/api/printer/model',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPrinterCameraFileRoute = ApiPrinterCameraFileRouteImport.update({
+  id: '/api/printer/camera/$file',
+  path: '/api/printer/camera/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/archive/': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
   '/api/printer/': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/archive': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
   '/api/printer': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/archive/': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
   '/api/printer/': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/archive/'
     | '/api/printer/model'
     | '/api/printer/'
+    | '/api/printer/camera/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/api/printer/model'
     | '/api/printer'
+    | '/api/printer/camera/$file'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/archive/'
     | '/api/printer/model'
     | '/api/printer/'
+    | '/api/printer/camera/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   ArchiveIndexRoute: typeof ArchiveIndexRoute
   ApiPrinterModelRoute: typeof ApiPrinterModelRoute
   ApiPrinterIndexRoute: typeof ApiPrinterIndexRoute
+  ApiPrinterCameraFileRoute: typeof ApiPrinterCameraFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPrinterModelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/printer/camera/$file': {
+      id: '/api/printer/camera/$file'
+      path: '/api/printer/camera/$file'
+      fullPath: '/api/printer/camera/$file'
+      preLoaderRoute: typeof ApiPrinterCameraFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveIndexRoute: ArchiveIndexRoute,
   ApiPrinterModelRoute: ApiPrinterModelRoute,
   ApiPrinterIndexRoute: ApiPrinterIndexRoute,
+  ApiPrinterCameraFileRoute: ApiPrinterCameraFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

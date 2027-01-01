@@ -9,6 +9,30 @@ export const PRINTER_STATES = [
 
 export type PrinterState = (typeof PRINTER_STATES)[number];
 
+/** A spool loaded in the printer. */
+export type Filament = {
+  /** Where it's loaded, such as "AMS 1". Spools with the same unit are grouped. */
+  unit: string;
+  material: string;
+  /** As #rrggbb. */
+  color: string;
+  /** Percent left, when the printer knows. */
+  remaining: number | null;
+  active: boolean;
+};
+
+export type FilamentUnit = {
+  name: string;
+  /** Percent relative humidity. */
+  humidity: number | null;
+  dryingMinutesLeft: number | null;
+};
+
+/** "hls" is our own video, played from the address of its playlist. */
+export type Camera =
+  | { service: "hls"; url: string }
+  | { service: "twitch" | "youtube"; channel: string };
+
 /** What the bridge script (scripts/printer/bridge.ts) reports. Everything here is public. */
 export type PrinterStatus = {
   state: PrinterState;
@@ -18,13 +42,20 @@ export type PrinterStatus = {
   layer: number | null;
   totalLayers: number | null;
   nozzle: number | null;
+  nozzleTarget: number | null;
   bed: number | null;
+  bedTarget: number | null;
   chamber: number | null;
+  /** Percent of normal speed. */
+  speed: number | null;
+  /** Part cooling fan, in percent. */
+  fan: number | null;
+  filaments: Filament[];
+  units: FilamentUnit[];
   /** Identifies the toolpaths for this print, served by /api/printer/model. */
   modelId: string | null;
-  /** Whether the camera is being sent to YouTube right now. */
-  streaming: boolean;
-  youtubeChannel: string | null;
+  /** Where the camera is live right now, or null when it's off. */
+  camera: Camera | null;
 };
 
 export type PrinterSnapshot = {

@@ -1,8 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
+import { LiveVideo } from "../printer/live-video";
 import { ModelViewer } from "../printer/model-viewer";
-import type { PrinterSnapshot, PrinterState, PrinterStatus } from "../printer/types";
+import type {
+  Camera,
+  Filament,
+  PrinterSnapshot,
+  PrinterState,
+  PrinterStatus,
+} from "../printer/types";
 
 export const Route = createFileRoute("/3d-printer")({
   head: () => ({
@@ -104,6 +111,7 @@ function Empty({ children }: { children: ReactNode }) {
 function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
   const { state, modelId, layer, totalLayers } = status;
   const busy = online && (state === "printing" || state === "paused" || state === "preparing");
+  const camera = online ? status.camera : null;
   // Null follows the printer; a number is a layer picked with the slider.
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => setPicked(null), [modelId]);
@@ -133,10 +141,10 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
         </p>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-5">
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section
           aria-label="Model"
-          className="flex flex-col overflow-hidden rounded-2xl bg-graphite-500/5 lg:col-span-3"
+          className="flex flex-col overflow-hidden rounded-2xl bg-graphite-500/5"
         >
           <div className="relative min-h-80 flex-1 sm:min-h-[28rem]">
             {modelId ? (
@@ -175,15 +183,17 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
           ) : null}
         </section>
 
-        <div className="flex flex-col gap-5 lg:col-span-2">
+        <div className="flex flex-col gap-5">
           <section
             aria-label="Camera"
             className="aspect-video overflow-hidden rounded-2xl bg-graphite-950"
           >
-            {online && status.streaming && status.youtubeChannel ? (
+            {camera?.service === "hls" ? (
+              <LiveVideo source={camera.url} />
+            ) : camera ? (
               <iframe
                 title="Live camera inside the printer"
-                src={`https://www.youtube.com/embed/live_stream?channel=${status.youtubeChannel}&autoplay=1&mute=1&playsinline=1`}
+                src={playerUrl(camera)}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 referrerPolicy="strict-origin-when-cross-origin"
                 className="size-full"
@@ -218,26 +228,135 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
               </div>
             </div>
             {online ? (
-              <dl className="grid grid-cols-3 gap-4 text-sm">
-                <Reading label="Nozzle" value={status.nozzle} />
-                <Reading label="Bed" value={status.bed} />
-                <Reading label="Chamber" value={status.chamber} />
+              <dl className="grid grid-cols-3 gap-4 text-sm sm:grid-cols-5">
+                <Temperature label="Nozzle" value={status.nozzle} target={status.nozzleTarget} />
+                <Temperature label="Bed" value={status.bed} target={status.bedTarget} />
+                <Temperature label="Chamber" value={status.chamber} />
+                <Reading label="Speed" value={percent(status.speed)} />
+                <Reading label="Fan" value={percent(status.fan)} />
               </dl>
             ) : null}
           </section>
         </div>
       </div>
+
+      {online && status.filaments.length > 0 ? <Filaments status={status} /> : null}
     </>
   );
 }
 
-function Reading({ label, value }: { label: string; value: number | null }) {
+function Filaments({ status }: { status: PrinterStatus }) {
+  return (
+    <section aria-labelledby="filament" className="mt-10">
+      <h2 id="filament" className="text-lg leading-tight font-medium">
+        Filament
+      </h2>
+      <div className="mt-4 flex flex-wrap gap-x-12 gap-y-8">
+        {status.units.map((unit) => {
+          const spools = status.filaments.filter((spool) => spool.unit === unit.name);
+          if (spools.length === 0) return null;
+          return (
+            <div key={unit.name}>
+              <h3 className="text-sm text-graphite-500 dark:text-graphite-400">
+                {unit.name}
+                {unit.dryingMinutesLeft !== null
+                  ? ` · Drying, ${formatMinutes(unit.dryingMinutesLeft)} left`
+                  : unit.humidity !== null
+                    ? ` · ${unit.humidity}% humidity`
+                    : null}
+              </h3>
+              <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
+                {spools.map((spool, index) => (
+                  <Spool key={index} spool={spool} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** A spool seen from the side: the ring of filament gets thinner as it runs out. */
+function Spool({ spool }: { spool: Filament }) {
+  const hub = 7;
+  const width = 2 + 9 * ((spool.remaining ?? 100) / 100);
+  return (
+    <li className="flex items-center gap-3 text-sm">
+      <svg viewBox="0 0 40 40" aria-hidden className="size-10 flex-none">
+        <circle cx="20" cy="20" r="19.5" className="fill-graphite-500/10 stroke-graphite-500/30" />
+        <circle
+          cx="20"
+          cy="20"
+          r={hub + width / 2}
+          fill="none"
+          stroke={spool.color}
+          strokeWidth={width}
+        />
+        <circle cx="20" cy="20" r={hub} className="fill-white dark:fill-graphite-900" />
+      </svg>
+      <div>
+        <p className={spool.active ? "font-medium" : undefined}>{spool.material}</p>
+        <p className="text-graphite-500 tabular-nums dark:text-graphite-400">
+          {[
+            spool.active ? "In use" : null,
+            spool.remaining === null ? null : `${spool.remaining}% left`,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Loaded"}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function Reading({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <dt className="text-graphite-500 dark:text-graphite-400">{label}</dt>
-      <dd className="mt-0.5 tabular-nums">{value === null ? "–" : `${Math.round(value)}°C`}</dd>
+      <dd className="mt-0.5 tabular-nums">{value ?? "–"}</dd>
     </div>
   );
+}
+
+function Temperature({
+  label,
+  value,
+  target,
+}: {
+  label: string;
+  value: number | null;
+  target?: number | null;
+}) {
+  const reading = value === null ? null : Math.round(value);
+  // Only worth showing while it's still heating up.
+  const heating = reading !== null && target && target - reading > 3;
+  return (
+    <Reading
+      label={label}
+      value={
+        reading === null ? null : (
+          <>
+            {reading}°C
+            {heating ? (
+              <span className="text-graphite-500 dark:text-graphite-400"> of {target}</span>
+            ) : null}
+          </>
+        )
+      }
+    />
+  );
+}
+
+const percent = (value: number | null) => (value === null ? null : `${value}%`);
+
+function playerUrl({ service, channel }: Exclude<Camera, { service: "hls" }>) {
+  if (service === "youtube") {
+    return `https://www.youtube.com/embed/live_stream?channel=${channel}&autoplay=1&mute=1&playsinline=1`;
+  }
+  // Twitch only plays on sites named in the address.
+  return `https://player.twitch.tv/?channel=${channel}&parent=${window.location.hostname}&muted=true&autoplay=true`;
 }
 
 function formatMinutes(minutes: number) {

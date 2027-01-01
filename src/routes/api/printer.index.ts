@@ -10,7 +10,10 @@ import {
 export const Route = createFileRoute("/api/printer/")({
   server: {
     handlers: {
-      GET: () => Response.json(getSnapshot(), { headers: { "cache-control": "no-store" } }),
+      GET: () =>
+        Response.json(getSnapshot(), {
+          headers: { "cache-control": "public, max-age=0, s-maxage=3" },
+        }),
       PUT: async ({ request }) => {
         if (!isAuthorized(request)) return new Response("Unauthorized", { status: 401 });
         const body = await readBody(request, MAX_STATUS_BYTES);

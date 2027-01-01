@@ -26,3 +26,7 @@ export function pushModel(target: Target, id: string, model: Uint8Array) {
   const body = new Uint8Array(gzipSync(model));
   return put(target, `/api/printer/model?id=${encodeURIComponent(id)}`, body);
 }
+
+export function pushVideoFile(target: Target, name: string, body: Uint8Array) {
+  return put(target, `/api/printer/camera/${name}`, new Uint8Array(body));
+}
