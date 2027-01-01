@@ -230,16 +230,16 @@ function MakeYourOwn() {
           Make your own
         </h2>
         <p className="mt-2 text-graphite-600 dark:text-graphite-300">
-          This page runs on Shifu, a little Mac app I built. It’s free and open source, with a guide
+          This page runs on Dojo, a little Mac app I built. It’s free and open source, with a guide
           to setting it up for your own Bambu Lab printer.
         </p>
       </div>
       <a
-        href="https://github.com/garand/shifu"
+        href="https://github.com/garand/dojo"
         className="inline-flex flex-none items-center gap-2 rounded-full bg-graphite-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-graphite-700 dark:bg-graphite-50 dark:text-graphite-900 dark:hover:bg-graphite-200"
       >
         <FaGithub aria-hidden className="size-4" />
-        Shifu on GitHub
+        Dojo on GitHub
       </a>
     </section>
   );
