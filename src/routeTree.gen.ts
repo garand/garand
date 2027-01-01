@@ -15,6 +15,7 @@ import { Route as ArchiveIndexRouteImport } from './routes/archive.index'
 import { Route as ArchiveEraRouteImport } from './routes/archive.$era'
 import { Route as ApiPrinterIndexRouteImport } from './routes/api/printer.index'
 import { Route as ApiPrinterModelRouteImport } from './routes/api/printer.model'
+import { Route as ApiPrinterViewersRouteImport } from './routes/api/printer.viewers'
 import { Route as ApiPrinterCameraFileRouteImport } from './routes/api/printer.camera.$file'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const ApiPrinterModelRoute = ApiPrinterModelRouteImport.update({
   path: '/api/printer/model',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPrinterViewersRoute = ApiPrinterViewersRouteImport.update({
+  id: '/api/printer/viewers',
+  path: '/api/printer/viewers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPrinterCameraFileRoute = ApiPrinterCameraFileRouteImport.update({
   id: '/api/printer/camera/$file',
   path: '/api/printer/camera/$file',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/archive/$era': typeof ArchiveEraRoute
   '/archive/': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer/viewers': typeof ApiPrinterViewersRoute
   '/api/printer/': typeof ApiPrinterIndexRoute
   '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/archive/$era': typeof ArchiveEraRoute
   '/archive': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer/viewers': typeof ApiPrinterViewersRoute
   '/api/printer': typeof ApiPrinterIndexRoute
   '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/archive/$era': typeof ArchiveEraRoute
   '/archive/': typeof ArchiveIndexRoute
   '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer/viewers': typeof ApiPrinterViewersRoute
   '/api/printer/': typeof ApiPrinterIndexRoute
   '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/archive/$era'
     | '/archive/'
     | '/api/printer/model'
+    | '/api/printer/viewers'
     | '/api/printer/'
     | '/api/printer/camera/$file'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/archive/$era'
     | '/archive'
     | '/api/printer/model'
+    | '/api/printer/viewers'
     | '/api/printer'
     | '/api/printer/camera/$file'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/archive/$era'
     | '/archive/'
     | '/api/printer/model'
+    | '/api/printer/viewers'
     | '/api/printer/'
     | '/api/printer/camera/$file'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   ArchiveEraRoute: typeof ArchiveEraRoute
   ArchiveIndexRoute: typeof ArchiveIndexRoute
   ApiPrinterModelRoute: typeof ApiPrinterModelRoute
+  ApiPrinterViewersRoute: typeof ApiPrinterViewersRoute
   ApiPrinterIndexRoute: typeof ApiPrinterIndexRoute
   ApiPrinterCameraFileRoute: typeof ApiPrinterCameraFileRoute
 }
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPrinterModelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/printer/viewers': {
+      id: '/api/printer/viewers'
+      path: '/api/printer/viewers'
+      fullPath: '/api/printer/viewers'
+      preLoaderRoute: typeof ApiPrinterViewersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/printer/camera/$file': {
       id: '/api/printer/camera/$file'
       path: '/api/printer/camera/$file'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveEraRoute: ArchiveEraRoute,
   ArchiveIndexRoute: ArchiveIndexRoute,
   ApiPrinterModelRoute: ApiPrinterModelRoute,
+  ApiPrinterViewersRoute: ApiPrinterViewersRoute,
   ApiPrinterIndexRoute: ApiPrinterIndexRoute,
   ApiPrinterCameraFileRoute: ApiPrinterCameraFileRoute,
 }

@@ -20,13 +20,16 @@ export function createR2(config: R2Config) {
     retries: 2,
   });
   const address = (name: string) => `${config.endpoint}/${config.bucket}/camera/${name}`;
-  const send = async (name: string, init: RequestInit) => {
-    const response = await client.fetch(address(name), {
+  const request = async (url: string, init: RequestInit, name: string) => {
+    const response = await client.fetch(url, {
       ...init,
+      redirect: "error",
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) throw new Error(`R2 answered ${response.status} for ${name}`);
+    return response;
   };
+  const send = (name: string, init: RequestInit) => request(address(name), init, name);
 
   return {
     playlistUrl: `${config.publicUrl}/camera/live.m3u8`,
@@ -39,10 +42,17 @@ export function createR2(config: R2Config) {
           "content-type": playlist ? "application/vnd.apple.mpegurl" : "video/mp2t",
           // The playlist changes every few seconds; the pieces never do. Letting
           // Cloudflare hold both means a crowd costs about the same as one viewer.
-          "cache-control": playlist ? "public, max-age=2" : "public, max-age=3600, immutable",
+          "cache-control": playlist ? "public, max-age=2" : "public, max-age=120",
         },
       });
     },
     remove: (name: string) => send(name, { method: "DELETE" }),
+    /** Removes video left behind by a crash or a power cut. */
+    async clear() {
+      const list = `${config.endpoint}/${config.bucket}?list-type=2&prefix=camera/`;
+      const xml = await (await request(list, { method: "GET" }, "the list")).text();
+      const names = [...xml.matchAll(/<Key>camera\/([\w.-]+)<\/Key>/g)].map((match) => match[1]!);
+      await Promise.all(names.map((name) => send(name, { method: "DELETE" })));
+    },
   };
 }

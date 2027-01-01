@@ -12,7 +12,8 @@
     "format:check": "oxfmt --check",
     "archive": "node scripts/archive/build.ts",
     "archive:thumbs": "node scripts/archive/thumbnails.ts",
-    "printer": "node scripts/printer/bridge.ts"
+    "printer": "node scripts/printer/bridge.ts",
+    "printer:app": "scripts/printer/app/build.sh"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

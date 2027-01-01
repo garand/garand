@@ -8,6 +8,8 @@ async function put(target: Target, path: string, body: string | Uint8Array<Array
     method: "PUT",
     headers: { authorization: `Bearer ${target.token}` },
     body,
+    // A redirect could point this computer at something on its own network.
+    redirect: "error",
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`${path} answered ${response.status}`);
