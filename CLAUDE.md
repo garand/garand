@@ -53,3 +53,4 @@ This is a personal portfolio website built with:
 
 - `src/routes/3d-printer.tsx` shows the current print. Its data is pushed to `src/routes/api/printer.*` by `scripts/printer/bridge.ts`, which runs at home next to the printer, and is kept in memory (`src/printer/store.server.ts`), so the site must run as a single instance
 - Writes need the `PRINTER_TOKEN` environment variable. See `scripts/printer/README.md` for setup and for running the page with demo data
+- `src/printer/callout.tsx` is its card on the home page, showing the finished model of the current print

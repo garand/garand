@@ -1,15 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
+import { formatMinutes } from "../printer/format";
 import { LiveVideo } from "../printer/live-video";
 import { ModelViewer } from "../printer/model-viewer";
-import type {
-  Camera,
-  Filament,
-  PrinterSnapshot,
-  PrinterState,
-  PrinterStatus,
-} from "../printer/types";
+import type { Camera, Filament, PrinterState, PrinterStatus } from "../printer/types";
+import { useSnapshot } from "../printer/use-snapshot";
 
 export const Route = createFileRoute("/3d-printer")({
   head: () => ({
@@ -32,38 +28,6 @@ const STATE_LABELS: Record<PrinterState, string> = {
   failed: "Stopped early",
   idle: "Idle",
 };
-
-function useSnapshot() {
-  const [snapshot, setSnapshot] = useState<PrinterSnapshot | null>(null);
-
-  useEffect(() => {
-    let timer: number | undefined;
-    let stopped = false;
-    const poll = async () => {
-      window.clearTimeout(timer);
-      if (!document.hidden) {
-        try {
-          const response = await fetch("/api/printer");
-          if (response.ok && !stopped) setSnapshot(await response.json());
-          else if (!stopped) setSnapshot((current) => current ?? { online: false, status: null });
-        } catch {
-          // Keep showing the last known state, or offline if there isn't one.
-          if (!stopped) setSnapshot((current) => current ?? { online: false, status: null });
-        }
-      }
-      if (!stopped) timer = window.setTimeout(poll, 5000);
-    };
-    void poll();
-    document.addEventListener("visibilitychange", poll);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", poll);
-    };
-  }, []);
-
-  return snapshot;
-}
 
 function PrinterPage() {
   const snapshot = useSnapshot();
@@ -357,9 +321,4 @@ function playerUrl({ service, channel }: Exclude<Camera, { service: "hls" }>) {
   }
   // Twitch only plays on sites named in the address.
   return `https://player.twitch.tv/?channel=${channel}&parent=${window.location.hostname}&muted=true&autoplay=true`;
-}
-
-function formatMinutes(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
 }

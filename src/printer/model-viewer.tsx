@@ -6,11 +6,15 @@ type Scene = ReturnType<typeof createToolpathScene>;
 export function ModelViewer({
   modelId,
   layer,
-  active,
+  active = false,
+  preview = false,
 }: {
   modelId: string;
   layer: number;
-  active: boolean;
+  /** Highlights the last layer. */
+  active?: boolean;
+  /** Just a picture of the print, for use inside a link. */
+  preview?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
@@ -32,6 +36,7 @@ export function ModelViewer({
         created = createToolpathScene(container.current, toolpaths, {
           dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
           still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          preview,
         });
         setScene(created);
       } catch (error) {
@@ -49,7 +54,7 @@ export function ModelViewer({
       created?.dispose();
       setScene(null);
     };
-  }, [modelId, attempt]);
+  }, [modelId, attempt, preview]);
 
   useEffect(() => {
     scene?.setLayer(layer, active);
@@ -59,10 +64,14 @@ export function ModelViewer({
     <div
       ref={container}
       role="img"
-      aria-label={`3D view of the print up to layer ${layer}. Drag to turn it.`}
+      aria-label={
+        preview
+          ? "3D view of the finished print"
+          : `3D view of the print up to layer ${layer}. Drag to turn it.`
+      }
       className="absolute inset-0"
     >
-      {scene ? null : (
+      {scene || preview ? null : (
         <p className="absolute inset-0 grid place-items-center text-sm text-graphite-500 dark:text-graphite-400">
           {failed && attempt >= 5 ? "The model couldn’t be loaded" : "Loading the model…"}
         </p>

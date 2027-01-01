@@ -103,13 +103,20 @@ function segmentGeometry() {
 export function createToolpathScene(
   container: HTMLElement,
   { header, coords, colors }: Toolpaths,
-  options: { dark: boolean; still: boolean },
+  options: {
+    dark: boolean;
+    still: boolean;
+    /** Just the print, slowly turning: no plate, and it ignores the pointer. */
+    preview?: boolean;
+  },
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const canvas = renderer.domElement;
-  canvas.className = "block size-full cursor-grab active:cursor-grabbing";
+  canvas.className = options.preview
+    ? "pointer-events-none block size-full"
+    : "block size-full cursor-grab active:cursor-grabbing";
   container.append(canvas);
 
   const { layers, segments } = header;
@@ -173,6 +180,7 @@ export function createToolpathScene(
   );
   grid.rotation.x = Math.PI / 2;
   grid.position.set(PLATE / 2, PLATE / 2, -0.05);
+  grid.visible = !options.preview;
   scene.add(grid);
 
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 4000);
@@ -182,10 +190,11 @@ export function createToolpathScene(
   controls.target.copy(sphere.center);
   controls.enableZoom = false; // the wheel keeps scrolling the page
   controls.enablePan = false;
+  controls.enabled = !options.preview;
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI / 2 - 0.05;
   controls.autoRotate = !options.still;
-  controls.autoRotateSpeed = 0.6;
+  controls.autoRotateSpeed = options.preview ? 1.5 : 0.6;
   // A vertical swipe scrolls the page; a horizontal one turns the model.
   canvas.style.touchAction = "pan-y";
 
