@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { LuArrowUpRight } from "react-icons/lu";
 import { formatMinutes } from "./format";
 import { ModelViewer } from "./model-viewer";
+import { ProgressBar } from "./progress-bar";
 import { useSnapshot } from "./use-snapshot";
 
 /**
@@ -20,14 +20,9 @@ export function PrinterCallout() {
   return (
     <Link
       to="/3d-printer"
-      className="group relative flex h-80 flex-col overflow-hidden rounded-2xl bg-graphite-500/5 transition-[scale,background-color] duration-700 ease-out hover:bg-graphite-500/10 motion-safe:sm:hover:scale-[1.015] lg:h-104"
+      className="group flex h-40 items-center gap-5 rounded-2xl bg-graphite-500/5 pr-8 pl-5 transition-[scale,background-color] duration-700 ease-out hover:bg-graphite-500/10 motion-safe:sm:hover:scale-[1.015] sm:pr-10 sm:pl-7 lg:pr-6 lg:pl-4"
     >
-      <div className="flex items-center justify-between px-8 pt-5 sm:px-10 lg:px-6">
-        <h2 className="font-medium text-graphite-900 dark:text-graphite-100">3D Printer</h2>
-        {live ? <LiveBadge paused={live.state === "paused"} /> : null}
-      </div>
-
-      <div className="relative min-h-0 flex-1">
+      <div className="relative h-32 w-28 flex-none sm:w-36">
         {status?.modelId ? (
           <ModelViewer modelId={status.modelId} layer={Number.MAX_SAFE_INTEGER} preview />
         ) : snapshot ? (
@@ -35,40 +30,38 @@ export function PrinterCallout() {
         ) : null}
       </div>
 
-      <div className="px-8 pb-5 sm:px-10 lg:px-6">
-        <p className="flex items-center justify-between gap-4 text-graphite-900 dark:text-graphite-100">
-          <span className="truncate">
-            {status?.name ?? (live ? "Untitled print" : "See what I’m making")}
-          </span>
-          <LuArrowUpRight
-            aria-hidden
-            className="size-4 flex-none text-graphite-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          />
+      <div className="min-w-0 flex-1">
+        <div className="flex h-5 items-center justify-between gap-3">
+          <h2 className="text-sm text-graphite-500 dark:text-graphite-400">3D Printer</h2>
+          {live ? <LiveBadge paused={live.state === "paused"} /> : null}
+        </div>
+        <p className="mt-2 truncate font-medium text-graphite-900 dark:text-graphite-100">
+          {status?.name ?? (live ? "Untitled print" : "See what I’m making")}
         </p>
-        <p className="text-sm text-graphite-500 tabular-nums dark:text-graphite-400">
-          {live
-            ? [
-                `${percent}% printed`,
-                live.minutesLeft === null ? null : `${formatMinutes(live.minutesLeft)} left`,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : snapshot?.online && status?.state === "preparing"
-              ? "Warming up"
-              : status?.name
-                ? "The last print"
-                : "Live camera and 3D model"}
+        {live ? (
+          <div className="mt-3">
+            <ProgressBar percent={percent ?? 0} working={live.state === "printing"} />
+          </div>
+        ) : null}
+        <p
+          className={`flex justify-between gap-3 text-sm text-graphite-500 tabular-nums dark:text-graphite-400 ${live ? "mt-2" : "mt-0.5"}`}
+        >
+          {live ? (
+            <>
+              <span>{percent}%</span>
+              {live.minutesLeft === null ? null : (
+                <span>{formatMinutes(live.minutesLeft)} left</span>
+              )}
+            </>
+          ) : snapshot?.online && status?.state === "preparing" ? (
+            "Warming up"
+          ) : status?.name ? (
+            "The last print"
+          ) : (
+            "Live camera and 3D model"
+          )}
         </p>
       </div>
-
-      {live ? (
-        <div className="absolute inset-x-0 bottom-0 h-1 bg-graphite-500/10">
-          <div
-            className="h-full bg-brand-pa-media transition-[width] duration-700 ease-out"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-      ) : null}
     </Link>
   );
 }
@@ -105,7 +98,7 @@ function Vase() {
     <svg
       viewBox="0 0 56 72"
       aria-hidden
-      className="absolute inset-0 m-auto h-3/5 text-brand-pa-media"
+      className="absolute inset-0 m-auto h-4/5 text-brand-pa-media"
     >
       {WIDTHS.map((width, index) => (
         <ellipse

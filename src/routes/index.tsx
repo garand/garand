@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { cva } from "cva";
 import { useEffect, useRef, useState } from "react";
 import { FaGithub, FaXTwitter } from "react-icons/fa6";
-import { LuHistory } from "react-icons/lu";
 import {
   AmcLogo,
   AmcNetworksLogo,
@@ -605,7 +604,7 @@ function Component() {
                 className="size-full rounded-full dark:brightness-90 dark:contrast-[1.1]"
               />
             </div>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-5">
               <div className="min-w-0">
                 <h1 className="text-lg leading-tight font-medium text-graphite-900 dark:text-graphite-100">
                   Anthony Garand
@@ -614,29 +613,20 @@ function Component() {
                   Product Designer & Engineer
                 </p>
               </div>
-              <div className="grid shrink-0 auto-cols-max grid-flow-col items-center justify-end gap-4 pt-0.5">
+              <div className="flex shrink-0 items-center gap-3 pt-1">
                 <a
                   href="https://x.com/garand"
+                  aria-label="X"
                   className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
                 >
                   <FaXTwitter />
                 </a>
                 <a
                   href="https://github.com/garand"
+                  aria-label="GitHub"
                   className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
                 >
                   <FaGithub />
-                </a>
-                {/* A full page load with target=_top, so following it from the
-                  archive's own preview of this page doesn't nest the viewer. */}
-                <a
-                  href="/archive"
-                  target="_top"
-                  title="Every version of this site since 2011"
-                  className="-my-1 inline-flex items-center gap-1.5 rounded-full border border-graphite-200 px-2.5 py-0.5 text-sm text-graphite-600 transition-colors hover:border-graphite-300 hover:text-graphite-900 dark:border-graphite-700 dark:text-graphite-400 dark:hover:border-graphite-600 dark:hover:text-graphite-100"
-                >
-                  <LuHistory className="size-3.5" />
-                  Archive
                 </a>
               </div>
             </div>

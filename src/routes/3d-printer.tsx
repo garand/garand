@@ -5,6 +5,7 @@ import { formatMinutes } from "../printer/format";
 import { LiveVideo } from "../printer/live-video";
 import { ModelViewer } from "../printer/model-viewer";
 import type { Camera, Filament, PrinterState, PrinterStatus } from "../printer/types";
+import { ProgressBar } from "../printer/progress-bar";
 import { useSnapshot } from "../printer/use-snapshot";
 
 export const Route = createFileRoute("/3d-printer")({
@@ -184,10 +185,10 @@ function Print({ status, online }: { status: PrinterStatus; online: boolean }) {
                   </p>
                 ) : null}
               </div>
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-graphite-500/15">
-                <div
-                  className="h-full rounded-full bg-brand-pa-media transition-[width] duration-700 ease-out"
-                  style={{ width: `${state === "finished" ? 100 : (status.percent ?? 0)}%` }}
+              <div className="mt-4">
+                <ProgressBar
+                  percent={state === "finished" ? 100 : (status.percent ?? 0)}
+                  working={online && state === "printing"}
                 />
               </div>
             </div>
