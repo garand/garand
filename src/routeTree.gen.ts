@@ -10,12 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as R3dPrinterRouteImport } from './routes/3d-printer'
 import { Route as ArchiveIndexRouteImport } from './routes/archive.index'
 import { Route as ArchiveEraRouteImport } from './routes/archive.$era'
+import { Route as ApiPrinterIndexRouteImport } from './routes/api/printer.index'
+import { Route as ApiPrinterModelRouteImport } from './routes/api/printer.model'
+import { Route as ApiPrinterCameraFileRouteImport } from './routes/api/printer.camera.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R3dPrinterRoute = R3dPrinterRouteImport.update({
+  id: '/3d-printer',
+  path: '/3d-printer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchiveIndexRoute = ArchiveIndexRouteImport.update({
@@ -28,35 +37,88 @@ const ArchiveEraRoute = ArchiveEraRouteImport.update({
   path: '/archive/$era',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPrinterIndexRoute = ApiPrinterIndexRouteImport.update({
+  id: '/api/printer/',
+  path: '/api/printer/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPrinterModelRoute = ApiPrinterModelRouteImport.update({
+  id: '/api/printer/model',
+  path: '/api/printer/model',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPrinterCameraFileRoute = ApiPrinterCameraFileRouteImport.update({
+  id: '/api/printer/camera/$file',
+  path: '/api/printer/camera/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/3d-printer': typeof R3dPrinterRoute
   '/archive/$era': typeof ArchiveEraRoute
   '/archive/': typeof ArchiveIndexRoute
+  '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer/': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/3d-printer': typeof R3dPrinterRoute
   '/archive/$era': typeof ArchiveEraRoute
   '/archive': typeof ArchiveIndexRoute
+  '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/3d-printer': typeof R3dPrinterRoute
   '/archive/$era': typeof ArchiveEraRoute
   '/archive/': typeof ArchiveIndexRoute
+  '/api/printer/model': typeof ApiPrinterModelRoute
+  '/api/printer/': typeof ApiPrinterIndexRoute
+  '/api/printer/camera/$file': typeof ApiPrinterCameraFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/archive/$era' | '/archive/'
+  fullPaths:
+    | '/'
+    | '/3d-printer'
+    | '/archive/$era'
+    | '/archive/'
+    | '/api/printer/model'
+    | '/api/printer/'
+    | '/api/printer/camera/$file'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/archive/$era' | '/archive'
-  id: '__root__' | '/' | '/archive/$era' | '/archive/'
+  to:
+    | '/'
+    | '/3d-printer'
+    | '/archive/$era'
+    | '/archive'
+    | '/api/printer/model'
+    | '/api/printer'
+    | '/api/printer/camera/$file'
+  id:
+    | '__root__'
+    | '/'
+    | '/3d-printer'
+    | '/archive/$era'
+    | '/archive/'
+    | '/api/printer/model'
+    | '/api/printer/'
+    | '/api/printer/camera/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  R3dPrinterRoute: typeof R3dPrinterRoute
   ArchiveEraRoute: typeof ArchiveEraRoute
   ArchiveIndexRoute: typeof ArchiveIndexRoute
+  ApiPrinterModelRoute: typeof ApiPrinterModelRoute
+  ApiPrinterIndexRoute: typeof ApiPrinterIndexRoute
+  ApiPrinterCameraFileRoute: typeof ApiPrinterCameraFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -66,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/3d-printer': {
+      id: '/3d-printer'
+      path: '/3d-printer'
+      fullPath: '/3d-printer'
+      preLoaderRoute: typeof R3dPrinterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/archive/': {
@@ -82,13 +151,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchiveEraRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/printer/': {
+      id: '/api/printer/'
+      path: '/api/printer'
+      fullPath: '/api/printer/'
+      preLoaderRoute: typeof ApiPrinterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/printer/model': {
+      id: '/api/printer/model'
+      path: '/api/printer/model'
+      fullPath: '/api/printer/model'
+      preLoaderRoute: typeof ApiPrinterModelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/printer/camera/$file': {
+      id: '/api/printer/camera/$file'
+      path: '/api/printer/camera/$file'
+      fullPath: '/api/printer/camera/$file'
+      preLoaderRoute: typeof ApiPrinterCameraFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  R3dPrinterRoute: R3dPrinterRoute,
   ArchiveEraRoute: ArchiveEraRoute,
   ArchiveIndexRoute: ArchiveIndexRoute,
+  ApiPrinterModelRoute: ApiPrinterModelRoute,
+  ApiPrinterIndexRoute: ApiPrinterIndexRoute,
+  ApiPrinterCameraFileRoute: ApiPrinterCameraFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

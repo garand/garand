@@ -12,6 +12,13 @@
   --font-sans: "Innovator Grotesk", ui-sans-serif, system-ui, sans-serif;
   --shadow-card-hover: 0 26px 60px -22px;
   --shadow-card-inner-glow: inset 0 0 60px;
+  --animate-shine: shine 2.4s ease-in-out infinite;
+  @keyframes shine {
+    60%,
+    100% {
+      translate: 100%;
+    }
+  }
   /*
    * Graphite: a neutral between Tailwind's zinc and gray. It uses gray's
    * lightness steps, with the hue moved slightly toward zinc's and the

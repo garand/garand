@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { cva } from "cva";
 import { useEffect, useRef, useState } from "react";
 import { FaGithub, FaXTwitter } from "react-icons/fa6";
-import { LuHistory } from "react-icons/lu";
 import {
   AmcLogo,
   AmcNetworksLogo,
@@ -18,6 +17,7 @@ import {
   type WorkLogoComponent,
   WeTvLogo,
 } from "../components/work-logos";
+import { PrinterCallout } from "../printer/callout";
 
 export const Route = createFileRoute("/")({
   component: Component,
@@ -595,85 +595,83 @@ function Component() {
       <div className="from-white dark:from-graphite-900 to-white/0 dark:to-graphite-900/0 h-8 sm:h-10 md:h-12 lg:h-20 pointer-events-none fixed top-0 inset-x-0 bg-linear-to-b mix-blend-soft-light dark:mix-blend-normal z-999" />
       <div className="from-white dark:from-graphite-900 to-white/0 dark:to-graphite-900/0 h-8 sm:h-10 md:h-12 lg:h-20 pointer-events-none fixed bottom-0 inset-x-0 bg-linear-to-t mix-blend-soft-light dark:mix-blend-normal z-999" />
       <div className="mx-auto w-full max-w-6xl">
-        <div>
-          <div className="relative mb-4 inline-flex aspect-square size-28 rounded-full bg-graphite-200 dark:bg-blend-multiply">
-            <div className="pointer-events-none absolute inset-0 rounded-full border border-graphite-500/15 dark:hidden" />
-            <img
-              src="/avatar.jpg"
-              className="size-full rounded-full dark:brightness-90 dark:contrast-[1.1]"
-            />
-          </div>
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-lg leading-tight font-medium text-graphite-900 dark:text-graphite-100">
-                Anthony Garand
-              </h1>
-              <p className="text-graphite-500 dark:text-graphite-400">Product Designer & Engineer</p>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-x-16">
+          <div>
+            <div className="relative mb-4 inline-flex aspect-square size-28 rounded-full bg-graphite-200 dark:bg-blend-multiply">
+              <div className="pointer-events-none absolute inset-0 rounded-full border border-graphite-500/15 dark:hidden" />
+              <img
+                src="/avatar.jpg"
+                className="size-full rounded-full dark:brightness-90 dark:contrast-[1.1]"
+              />
             </div>
-            <div className="grid shrink-0 auto-cols-max grid-flow-col items-center justify-end gap-4 pt-0.5">
-              <a
-                href="https://x.com/garand"
-                className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
-              >
-                <FaXTwitter />
-              </a>
-              <a
-                href="https://github.com/garand"
-                className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
-              >
-                <FaGithub />
-              </a>
-              {/* A full page load with target=_top, so following it from the
-                  archive's own preview of this page doesn't nest the viewer. */}
-              <a
-                href="/archive"
-                target="_top"
-                title="Every version of this site since 2011"
-                className="-my-1 inline-flex items-center gap-1.5 rounded-full border border-graphite-200 px-2.5 py-0.5 text-sm text-graphite-600 transition-colors hover:border-graphite-300 hover:text-graphite-900 dark:border-graphite-700 dark:text-graphite-400 dark:hover:border-graphite-600 dark:hover:text-graphite-100"
-              >
-                <LuHistory className="size-3.5" />
-                Archive
-              </a>
+            <div className="flex items-start gap-5">
+              <div className="min-w-0">
+                <h1 className="text-lg leading-tight font-medium text-graphite-900 dark:text-graphite-100">
+                  Anthony Garand
+                </h1>
+                <p className="text-graphite-500 dark:text-graphite-400">
+                  Product Designer & Engineer
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3 pt-1">
+                <a
+                  href="https://x.com/garand"
+                  aria-label="X"
+                  className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
+                >
+                  <FaXTwitter />
+                </a>
+                <a
+                  href="https://github.com/garand"
+                  aria-label="GitHub"
+                  className="text-graphite-600 hover:text-graphite-900 dark:text-graphite-400 dark:hover:text-graphite-100"
+                >
+                  <FaGithub />
+                </a>
+              </div>
             </div>
+            <p className="mt-5 text-graphite-700 dark:text-graphite-300">
+              Currently building at{" "}
+              <a
+                href="https://towbook.com"
+                className="underline decoration-amber-400 underline-offset-3"
+              >
+                Towbook
+              </a>
+              .
+            </p>
           </div>
-          <p className="mt-5 text-graphite-700 dark:text-graphite-300">
-            Currently building at{" "}
-            <a
-              href="https://towbook.com"
-              className="underline decoration-amber-400 underline-offset-3"
-            >
-              Towbook
-            </a>
-            .
-          </p>
-        </div>
-        <div className="mt-12">
-          <h2 className="text-lg leading-tight font-medium text-graphite-900 dark:text-graphite-100">
-            Roles
-          </h2>
-          <div className="mt-4 grid auto-rows-max gap-8">
-            <div className="grid max-w-xs grid-flow-row grid-cols-[32rem,max-content] gap-x-1 gap-y-1">
-              <div className="col-span-2 grid grid-cols-subgrid">
-                <div className="text-graphite-900 dark:text-graphite-100">Towbook</div>
-                <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
-                  2019 &ndash; Now
+          <div className="-mx-8 mt-8 sm:-mx-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:ml-0">
+            <PrinterCallout />
+          </div>
+          <div className="mt-12">
+            <h2 className="text-lg leading-tight font-medium text-graphite-900 dark:text-graphite-100">
+              Roles
+            </h2>
+            <div className="mt-4 grid auto-rows-max gap-8">
+              <div className="grid max-w-xs grid-flow-row grid-cols-[32rem,max-content] gap-x-1 gap-y-1">
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <div className="text-graphite-900 dark:text-graphite-100">Towbook</div>
+                  <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
+                    2019 &ndash; Now
+                  </div>
                 </div>
-              </div>
-              <div className="col-span-2 grid grid-cols-subgrid">
-                <div className="text-graphite-900 dark:text-graphite-100">10up</div>
-                <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
-                  2017 &ndash; 2019
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <div className="text-graphite-900 dark:text-graphite-100">10up</div>
+                  <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
+                    2017 &ndash; 2019
+                  </div>
                 </div>
-              </div>
-              <div className="col-span-2 grid grid-cols-subgrid">
-                <div className="flex items-center gap-2 text-graphite-900 dark:text-graphite-100">
-                  Lift UX{" "}
-                  <span className="rounded-xl bg-graphite-50 px-1.5 py-0.5 text-xs text-graphite-500 dark:bg-graphite-900 dark:text-graphite-400">
-                    Acquired
-                  </span>
-                </div>
-                <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
-                  2011 &ndash; 2017
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <div className="flex items-center gap-2 text-graphite-900 dark:text-graphite-100">
+                    Lift UX{" "}
+                    <span className="rounded-xl bg-graphite-50 px-1.5 py-0.5 text-xs text-graphite-500 dark:bg-graphite-900 dark:text-graphite-400">
+                      Acquired
+                    </span>
+                  </div>
+                  <div className="tracking-tight text-graphite-500 tabular-nums dark:text-graphite-400">
+                    2011 &ndash; 2017
+                  </div>
                 </div>
               </div>
             </div>
